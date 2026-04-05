@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify Clone - Your Library</title>
+    <style>
+        /* CSS Reset & Variables */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --bg-base: #000000;
+            --bg-highlight: #121212;
+            --bg-elevated: #242424;
+            --text-base: #b3b3b3;
+            --text-highlight: #ffffff;
+            --brand-color: #1db954;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-base);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+        }
+
+        /* Top Section: Sidebar + Main Content */
+        .top-section {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 90px); 
+            gap: 8px;
+            padding: 8px;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 300px;
+            background-color: var(--bg-highlight);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .nav-links ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .nav-links li {
+            font-weight: 600;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .nav-links li:hover {
+            color: var(--text-highlight);
+        }
+
+        /* Main View Styling */
+        .main-view {
+            flex: 1;
+            /* Changed gradient for the Library page */
+            background: linear-gradient(180deg, #3f2b96 0%, var(--bg-highlight) 25%);
+            border-radius: 8px;
+            padding: 20px 24px;
+            overflow-y: auto; 
+            position: relative; /* CRITICAL: Added for the absolute search overlay */
+        }
+
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            position: sticky;
+            top: 0;
+            padding-top: 10px;
+            padding-bottom: 10px;
+            background-color: rgba(18, 18, 18, 0.95);
+            z-index: 10;
+        }
+
+        .main-header button {
+            background-color: var(--text-highlight);
+            color: var(--bg-base);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .main-header button:hover {
+            transform: scale(1.04);
+        }
+
+        /* Library Filters */
+        .library-filters {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .library-filters span {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .library-filters span:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .library-filters span.active {
+            background-color: white;
+            color: black;
+        }
+
+        /* Section Styling */
+        .playlists {
+            margin-bottom: 40px; 
+        }
+
+        .playlists h2 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        .playlists h2:hover {
+            text-decoration: underline;
+        }
+
+        /* Card Grid */
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            background-color: #181818;
+            padding: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .card:hover {
+            background-color: var(--bg-elevated);
+        }
+
+        .card-img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        .card h3 {
+            color: var(--text-highlight);
+            font-size: 1rem;
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card p {
+            font-size: 0.875rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            color: #a7a7a7;
+        }
+
+        /* ----- SEARCH OVERLAY STYLING ----- */
+        .search-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 100%;
+            background-color: var(--bg-highlight);
+            z-index: 20;
+            padding: 20px 24px;
+            display: none; /* Hidden by default */
+            flex-direction: column;
+        }
+
+        .search-overlay.active {
+            display: flex;
+        }
+
+        .search-bar-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            position: sticky;
+            top: 0;
+            background-color: var(--bg-highlight);
+            padding: 10px 0;
+            z-index: 21;
+        }
+
+        .search-input {
+            flex: 1;
+            max-width: 400px;
+            padding: 14px 20px;
+            border-radius: 30px;
+            border: 2px solid transparent;
+            background-color: #242424;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: white;
+            background-color: #2a2a2a;
+        }
+
+        .search-input::placeholder {
+            color: #a7a7a7;
+        }
+
+        .close-search-btn {
+            background: none;
+            color: var(--text-base);
+            border: none;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-search-btn:hover {
+            color: white;
+        }
+
+        .no-results {
+            color: white;
+            font-size: 1.2rem;
+            margin-top: 20px;
+        }
+
+        /* Player Bar Styling */
+        .player-bar {
+            height: 90px;
+            background-color: var(--bg-base);
+            border-top: 1px solid #282828;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 16px;
+            position: relative; /* CRITICAL: To allow z-index to work */
+            z-index: 40; /* Keep player on top of search overlay */
+        }
+
+        .now-playing, .player-controls, .volume-controls {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .now-playing-img {
+            width: 56px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-right: 15px;
+        }
+
+        .player-controls {
+            justify-content: center;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .play-btn {
+            background-color: var(--text-highlight);
+            color: var(--bg-base);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .progress-bar {
+            width: 100%;
+            max-width: 400px;
+            height: 4px;
+            background-color: #4d4d4d;
+            border-radius: 2px;
+        }
+
+        .progress-bar .progress {
+            width: 60%;
+            height: 100%;
+            background-color: var(--text-highlight);
+            border-radius: 2px;
+        }
+
+        .volume-controls {
+            justify-content: flex-end;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-section">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="logo">
+                <h2 style="color: white; font-size: 1.5rem;">Spotify Clone</h2>
+            </div>
+            <div class="nav-links">
+                <ul>
+                    <li><a href="Spotify_Home.html" style="color: white; text-decoration: none;">Home</a></li>
+                    <!-- Updated Search Link to Trigger JS -->
+                    <li><a href="#" id="search-nav-btn" style="color: white; text-decoration: none;">Search</a></li>
+                    <li><a href="Spotify_Library.html" style="color: white; text-decoration: none;">Your Library</a></li> 
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-view">
+            <!-- This div wraps the original Library content so the search overlay can hide it -->
+            <div id="library-content">
+                <header class="main-header">
+                    <div class="nav-arrows">
+                        <span style="font-size: 24px; cursor: pointer; margin-right: 15px;">&lt;</span>
+                        <span style="font-size: 24px; cursor: pointer; color: #555;">&gt;</span>
+                    </div>
+                    <button>Log in</button>
+                </header>
+
+                <!-- Library Filters -->
+                <div class="library-filters">
+                    <span class="active">Playlists</span>
+                    <span>Podcasts</span>
+                    <span>Artists</span>
+                    <span>Albums</span>
+                </div>
+
+                <!-- BOLLYWOOD BANGERS -->
+                <section class="playlists">
+                    <h2>Bollywood Bangers</h2>
+                    <div class="cards-container">
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&q=80" alt="Kala Chashma" class="card-img">
+                            <h3>Kala Chashma</h3>
+                            <p>Amar Arshi, Badshah, Neha Kakkar</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://static.vecteezy.com/system/resources/thumbnails/027/104/127/small_2x/cheering-crowd-illuminated-by-vibrant-stage-lights-at-concert-photo.jpg" alt="Badtameez Dil" class="card-img">
+                            <h3>Badtameez Dil</h3>
+                            <p>Benny Dayal</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://static.vecteezy.com/system/resources/thumbnails/027/104/001/small_2x/cheering-crowd-illuminated-by-vibrant-stage-lights-at-concert-free-photo.jpg" alt="Kar Gayi Chull" class="card-img">
+                            <h3>Kar Gayi Chull</h3>
+                            <p>Badshah, Fazilpuria</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400&q=80" alt="Chammak Challo" class="card-img">
+                            <h3>Chammak Challo</h3>
+                            <p>Akon, Hamsika Iyer</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PUNJABI HITS -->
+                <section class="playlists">
+                    <h2>Punjabi Hits</h2>
+                    <div class="cards-container">
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&q=80" alt="Brown Munde" class="card-img">
+                            <h3>Brown Munde</h3>
+                            <p>AP Dhillon, Gurinder Gill</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://images.mid-day.com/images/images/2024/dec/diljitdosanjhjaipurcover_d.jpg" alt="G.O.A.T." class="card-img">
+                            <h3>G.O.A.T.</h3>
+                            <p>Diljit Dosanjh</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1506157786151-b8491531f063?w=400&q=80" alt="Bijlee Bijlee" class="card-img">
+                            <h3>Bijlee Bijlee</h3>
+                            <p>Harrdy Sandhu</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&q=80" alt="High Rated Gabru" class="card-img">
+                            <h3>High Rated Gabru</h3>
+                            <p>Guru Randhawa</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- BENGALI BAND HITS -->
+                <section class="playlists">
+                    <h2>Bengali Band Hits</h2>
+                    <div class="cards-container">
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80" alt="Hasnuhana" class="card-img">
+                            <h3>Hasnuhana</h3>
+                            <p>Fossils</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1525362081669-2b476bb628c3?w=400&q=80" alt="Holud Pakhi" class="card-img">
+                            <h3>Holud Pakhi</h3>
+                            <p>Cactus</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=400&q=80" alt="Bojhena Shey Bojhena" class="card-img">
+                            <h3>Bojhena Shey Bojhena</h3>
+                            <p>Arijit Singh, Shilpa Rao</p>
+                        </div>
+                        <div class="card">
+                            <img src="https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&q=80" alt="Tomake Chai" class="card-img">
+                            <h3>Tomake Chai</h3>
+                            <p>Neha Kakkar, Arijit Singh</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- SEARCH OVERLAY (Hidden by default) -->
+            <div id="search-overlay" class="search-overlay">
+                <div class="search-bar-container">
+                    <input type="text" id="search-input" class="search-input" placeholder="What do you want to listen to?" autocomplete="off">
+                    <button id="close-search-btn" class="close-search-btn">Close</button>
+                </div>
+                
+                <h2 style="color: white; margin-bottom: 20px;">Top Results</h2>
+                <div id="search-results-container" class="cards-container">
+                    <!-- Javascript will inject cards here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Player Bar -->
+    <footer class="player-bar">
+        <div class="now-playing">
+            <img src="https://images.unsplash.com/photo-1553440569-bcc63803a83d?w=100&q=80" alt="Album Art" class="now-playing-img">
+            <div>
+                <h4 style="color: white; font-size: 14px;">Automotivo Bibi Fogosa</h4>
+                <p style="font-size: 12px; color: #a7a7a7;">Bibi Babydoll</p>
+            </div>
+        </div>
+        
+        <div class="player-controls">
+            <div>
+                <button class="play-btn">▶</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress"></div>
+            </div>
+        </div>
+
+        <div class="volume-controls">
+            <div class="progress-bar" style="width: 100px;">
+                <div class="progress" style="width: 75%;"></div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- SEARCH JAVASCRIPT -->
+    <script>
+        // Mock Database of Songs present on the Library page
+        const searchDatabase = [
+            { title: "Kala Chashma", description: "Amar Arshi, Badshah, Neha Kakkar", img: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&q=80" },
+            { title: "Badtameez Dil", description: "Benny Dayal", img: "https://static.vecteezy.com/system/resources/thumbnails/027/104/127/small_2x/cheering-crowd-illuminated-by-vibrant-stage-lights-at-concert-photo.jpg" },
+            { title: "Kar Gayi Chull", description: "Badshah, Fazilpuria", img: "https://static.vecteezy.com/system/resources/thumbnails/027/104/001/small_2x/cheering-crowd-illuminated-by-vibrant-stage-lights-at-concert-free-photo.jpg" },
+            { title: "Chammak Challo", description: "Akon, Hamsika Iyer", img: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400&q=80" },
+            { title: "Brown Munde", description: "AP Dhillon, Gurinder Gill", img: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&q=80" },
+            { title: "G.O.A.T.", description: "Diljit Dosanjh", img: "https://images.mid-day.com/images/images/2024/dec/diljitdosanjhjaipurcover_d.jpg" },
+            { title: "Bijlee Bijlee", description: "Harrdy Sandhu", img: "https://images.unsplash.com/photo-1506157786151-b8491531f063?w=400&q=80" },
+            { title: "High Rated Gabru", description: "Guru Randhawa", img: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&q=80" },
+            { title: "Hasnuhana", description: "Fossils", img: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80" },
+            { title: "Holud Pakhi", description: "Cactus", img: "https://images.unsplash.com/photo-1525362081669-2b476bb628c3?w=400&q=80" },
+            { title: "Bojhena Shey Bojhena", description: "Arijit Singh, Shilpa Rao", img: "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=400&q=80" },
+            { title: "Tomake Chai", description: "Neha Kakkar, Arijit Singh", img: "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&q=80" }
+        ];
+
+        // Elements
+        const searchNavBtn = document.getElementById('search-nav-btn');
+        const searchOverlay = document.getElementById('search-overlay');
+        const closeSearchBtn = document.getElementById('close-search-btn');
+        const searchInput = document.getElementById('search-input');
+        const searchResultsContainer = document.getElementById('search-results-container');
+
+        // Render Search Results
+        function renderResults(items) {
+            searchResultsContainer.innerHTML = ''; 
+
+            if (items.length === 0) {
+                searchResultsContainer.innerHTML = '<p class="no-results">No results found.</p>';
+                return;
+            }
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.innerHTML = `
+                    <img src="${item.img}" alt="${item.title}" class="card-img">
+                    <h3>${item.title}</h3>
+                    <p>${item.description}</p>
+                `;
+                searchResultsContainer.appendChild(card);
+            });
+        }
+
+        // Open Overlay
+        searchNavBtn.addEventListener('click', (e) => {
+            e.preventDefault(); 
+            searchOverlay.classList.add('active');
+            renderResults(searchDatabase); // Show all initially
+            searchInput.focus(); 
+        });
+
+        // Close Overlay
+        closeSearchBtn.addEventListener('click', () => {
+            searchOverlay.classList.remove('active');
+            searchInput.value = ''; 
+        });
+
+        // Search Input Logic
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredItems = searchDatabase.filter(item => 
+                item.title.toLowerCase().includes(searchTerm) || 
+                item.description.toLowerCase().includes(searchTerm)
+            );
+            renderResults(filteredItems);
+        });
+    </script>
+</body>
+</html>
